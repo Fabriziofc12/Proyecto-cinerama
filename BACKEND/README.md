@@ -11,23 +11,33 @@ El proyecto sigue una arquitectura en capas basada en dominio, aislada de la sig
 - **Capa de Servicios (`service`)**: (*En desarrollo*) Orquesta las reglas de negocio, maneja la transaccionalidad (`@Transactional`) y contiene la lógica pesada del sistema.
 - **Capa de Controladores (`controller`)**: (*En desarrollo*) Expone la funcionalidad mediante una API RESTful estándar hacia el cliente React.
 
-## Requisitos Previos
+## Ejecutar con Docker Compose
 
-- **Java Development Kit (JDK) 25**
-- **Maven 3.8+**
-- **PostgreSQL 14+**
+Desde la raíz del repositorio, copia `.env.example` a `.env`, cambia `DB_PASSWORD` y `SPRING_DATASOURCE_PASSWORD` al mismo valor y configura `JWT_SECRET` con una clave aleatoria de al menos 32 bytes. `JWT_ISSUER` debe ser un identificador URI válido y `JWT_ACCESS_TOKEN_EXPIRATION_SECONDS` define la vigencia del access token. Compose lee ese archivo, publica PostgreSQL solo en `localhost:5433` y pasa sus variables al backend; dentro de Docker, el backend usa `db:5432`. Luego ejecuta:
 
-## Configuración y Ejecución
+```sh
+docker compose up --build
+```
 
-1. Clonar el repositorio.
-2. Asegurar que el servidor PostgreSQL esté corriendo localmente en el puerto `5432`.
-3. Crear una base de datos llamada `cinerama_db`.
-4. Ejecutar el script SQL inicial (`cinerama_bd.sql`) proveído en la raíz del proyecto para crear las tablas y relaciones. **El backend asume que la base de datos ya existe y no la modificará** (`ddl-auto=validate`).
-5. Configurar credenciales: Las propiedades se encuentran en `src/main/resources/application.properties`. Por defecto, asume `username=postgres` y `password=admin`. 
-6. Ejecutar el proyecto:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+La aplicación queda en <http://localhost:3000>. Compose crea PostgreSQL, ejecuta en orden los scripts `01-schema.sql`, `02-reference-data.sql`, `03-cinema-data.sql`, `04-movie-data.sql`, `05-screening-data.sql`, `06-demo-users.sql`, `07-demo-reservations.sql` y `90-user-role-migration.sql` en una base nueva, y conecta el backend y frontend dentro de la red de Docker.
+
+Para usar el frontend de desarrollo en <http://localhost:5173>, inicia desde la raíz `docker compose up --build -d db backend`. Después ejecuta `npm ci` y `npm run dev` desde `FRONTEND/`. Vite reenvía `/api` a `localhost:8080`; Compose publica ese puerto solo en la interfaz local.
+
+Los scripts de inicialización solo se ejecutan cuando el volumen de PostgreSQL está vacío. En una base existente, respalda primero los datos y aplica únicamente las migraciones necesarias. `90-user-role-migration.sql` agrega la columna `rol` en bases anteriores; las semillas no son una migración automática y no se deben volver a ejecutar a ciegas. No elimines el volumen si contiene información que quieras conservar.
+
+## Ejecutar el backend localmente
+
+Requiere JDK 25 y PostgreSQL. Al ejecutar Spring Boot fuera de Compose, configura `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` y `JWT_SECRET` como variables de entorno; por ejemplo, la URL local del `.env` usa `localhost:5433`. Spring Boot no carga `.env` por sí solo. No guardes secretos en `application.properties`. Crea la base de datos y ejecuta los scripts SQL de inicialización antes de iniciar la aplicación:
+
+```sh
+./mvnw spring-boot:run
+```
+
+La API queda en `http://localhost:8080/api`. Vite reenvía `/api` al backend local cuando el frontend se ejecuta con `npm run dev`.
+
+La autenticación usa JWT Bearer con expiración de una hora. El registro público siempre crea usuarios `CLIENTE`; `ADMIN` y `OPERARIO` se asignan únicamente mediante datos de configuración controlados. `OPERARIO` puede consultar reservas por ID, pero no listar reservas ajenas, administrar usuarios ni modificar el catálogo. La validación QR del panel aún utiliza datos locales de demostración. Las credenciales se escriben manualmente en la pantalla de acceso.
+
+Las cuentas de demostración para `ADMIN`, `OPERARIO` y `CLIENTE` se cargan desde `06-demo-users.sql`; las contraseñas se almacenan como hashes BCrypt. Comparte las credenciales de presentación por separado y no las incluyas en documentación o commits. Estas cuentas son solo para desarrollo, no para producción.
 
 ## Reglas de Negocio Destacadas (Implementadas en BD y Repositorios)
 
@@ -42,3 +52,5 @@ El proyecto sigue una arquitectura en capas basada en dominio, aislada de la sig
 - **PostgreSQL Driver**
 - **Lombok** (Generación de código boilerplate de manera segura)
 - **Jakarta Validation** (Validación semántica de DTOs)
+
+La selección pública de películas, cines, funciones y asientos consume la API. Las reservas de demostración se guardan en PostgreSQL; el formulario de pago sigue siendo simulado y nunca envía ni almacena datos de tarjeta.

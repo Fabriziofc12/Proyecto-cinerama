@@ -27,6 +27,13 @@ public class FuncionService {
     private final FuncionMapper funcionMapper;
 
     @Transactional(readOnly = true)
+    public List<FuncionResponse> obtenerProximas() {
+        return funcionRepository.findByFechaHoraInicioAfterOrderByFechaHoraInicioAscIdAsc(LocalDateTime.now()).stream()
+                .map(funcionMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<FuncionResponse> obtenerPorPelicula(Integer peliculaId) {
         return funcionRepository.findByPeliculaId(peliculaId).stream()
                 .map(funcionMapper::toResponse)

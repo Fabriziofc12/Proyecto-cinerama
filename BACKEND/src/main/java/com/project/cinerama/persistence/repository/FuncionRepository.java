@@ -33,6 +33,8 @@ public interface FuncionRepository extends JpaRepository<FuncionEntity, Integer>
      */
     List<FuncionEntity> findByFechaHoraInicioAfter(LocalDateTime desde);
 
+    List<FuncionEntity> findByFechaHoraInicioAfterOrderByFechaHoraInicioAscIdAsc(LocalDateTime desde);
+
     /**
      * ══════════════════════════════════════════════════════════════════
      * RN-01 — VALIDACIÓN DE TRASLAPE DE HORARIOS (Conflict Check)

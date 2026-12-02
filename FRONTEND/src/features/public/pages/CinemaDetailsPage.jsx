@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowDown } from 'lucide-react';
 import CinemaInfo from '../components/CinemaInfo';
-import { cinemas, filterShows, movies } from '../data/catalog';
-import { localDate } from '../utils/format';
+import { filterShows } from '../data/catalog';
 import Poster from '../components/Poster';
 import ShowFilters from '../components/ShowFilters';
 import Showtimes from '../components/Showtimes';
 import MovieCard from '../components/MovieCard';
 import EmptyState from '../components/EmptyState';
+import { usePublic } from '../context/PublicContext';
 
 export default function CinemaDetailsPage() {
+  const { cinemas, movies, shows } = usePublic();
   const { id } = useParams();
   const [tab, setTab] = useState('shows');
-  const [filters, setFilters] = useState({ date: localDate() });
+  const [filters, setFilters] = useState({});
   const cinema = cinemas.find((item) => item.id === Number(id));
   if (!cinema)
     return (
@@ -28,7 +29,7 @@ export default function CinemaDetailsPage() {
         Elige una sede de la lista.
       </EmptyState>
     );
-  const matchingShows = filterShows({ ...filters, cinemaId: cinema.id });
+  const matchingShows = filterShows({ ...filters, cinemaId: cinema.id }, shows, cinemas);
   const matchingMovies = movies.filter((movie) =>
     matchingShows.some((show) => show.movieId === movie.id),
   );

@@ -1,13 +1,15 @@
 import { useSearchParams } from 'react-router-dom';
-import { categories, filterShows, movies } from '../data/catalog';
+import { categories, filterShows } from '../data/catalog';
 import MovieCard from '../components/MovieCard';
 import ShowFilters from '../components/ShowFilters';
 import EmptyState from '../components/EmptyState';
 import useReveal from '../hooks/useReveal';
 import ActiveFilters from '../components/ActiveFilters';
 import { normalizeSearch } from '../utils/search';
+import { usePublic } from '../context/PublicContext';
 
 export default function MoviesPage() {
+  const { movies, cinemas, shows } = usePublic();
   const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(params);
   const update = (values, options) =>
@@ -24,7 +26,7 @@ export default function MoviesPage() {
     if (filters.format && !movie.format.includes(filters.format)) return false;
     if (filters.language && movie.language !== filters.language) return false;
     if (filters.city || filters.cinemaId || filters.date)
-      return filterShows({ ...filters, movieId: movie.id }).length > 0;
+      return filterShows({ ...filters, movieId: movie.id }, shows, cinemas).length > 0;
     return true;
   });
   return (

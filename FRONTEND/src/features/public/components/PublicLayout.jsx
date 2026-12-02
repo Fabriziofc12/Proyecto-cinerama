@@ -6,7 +6,7 @@ import '../styles/public.css';
 import '../styles/experience.css';
 
 export default function PublicLayout() {
-  const { user } = usePublic();
+  const { user, catalogLoading, catalogError, refreshCatalog } = usePublic();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -96,7 +96,22 @@ export default function PublicLayout() {
         </header>
       </div>
       <main id="contenido" tabIndex={-1}>
-        <Outlet />
+        {catalogLoading ? (
+          <section className="pub-section pub-page" role="status">
+            Cargando cartelera desde el servidor…
+          </section>
+        ) : catalogError ? (
+          <section className="pub-section pub-page">
+            <p className="pub-error" role="alert">
+              No se pudo conectar con el backend: {catalogError}
+            </p>
+            <button className="pub-button" onClick={refreshCatalog}>
+              Reintentar
+            </button>
+          </section>
+        ) : (
+          <Outlet />
+        )}
       </main>
       <footer className="pub-footer">
         <div className="pub-footer-main">

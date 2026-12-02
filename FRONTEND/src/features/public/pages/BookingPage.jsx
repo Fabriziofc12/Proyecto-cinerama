@@ -1,10 +1,10 @@
 import BookingProgress from '../components/BookingProgress';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { cinemas, movies, shows } from '../data/catalog';
 import { usePublic } from '../context/PublicContext';
-import { occupiedSeats, purchase, validateSeats } from '../services/demoBooking';
+import { occupiedSeats, validateSeats } from '../services/demoBooking';
+import { createReservation, getSeatsForShow } from '../services/backendBooking';
 import { readStorage, writeStorage } from '../services/storage';
 import { bookingTotal } from '../utils/pricing';
 import { hasStarted } from '../utils/format';
@@ -14,16 +14,15 @@ import PaymentForm from '../components/PaymentForm';
 import EmptyState from '../components/EmptyState';
 import SeatSelectionSummary from '../components/SeatSelectionSummary';
 
-function BookingFlow({ show }) {
+function BookingFlow({ show, movie, cinema }) {
   const navigate = useNavigate();
   const { user, orders, refreshOrders } = usePublic();
-  const movie = movies.find((item) => item.id === show.movieId);
-  const cinema = cinemas.find((item) => item.id === show.cinemaId);
+  const [seatList, setSeatList] = useState([]);
+  const [seatsLoading, setSeatsLoading] = useState(true);
+  const [seatLoadError, setSeatLoadError] = useState('');
   const [selected, setSelected] = useState(() => {
     const saved = readStorage(`draft.${show.id}`, []);
-    return Array.isArray(saved)
-      ? saved.filter((seat) => !occupiedSeats(show).has(seat)).slice(0, 8)
-      : [];
+    return Array.isArray(saved) ? saved.slice(0, 8) : [];
   });
   const [step, setStep] = useState(1);
   const [error, setError] = useState('');
@@ -31,6 +30,41 @@ function BookingFlow({ show }) {
   const paying = useRef(false);
   const panel = useRef(null);
   const previousStep = useRef(step);
+  const bookingShow = useMemo(() => {
+    const rowNames = [...new Set(seatList.map((seat) => seat.fila))];
+    const columns = seatList.reduce((max, seat) => Math.max(max, seat.numeroAsiento), 0);
+    return {
+      ...show,
+      rows: rowNames.length || 8,
+      columns: columns || 10,
+      occupied: seatList.filter((seat) => seat.ocupado).map((seat) => seat.name),
+    };
+  }, [seatList, show]);
+
+  useEffect(() => {
+    let active = true;
+    getSeatsForShow(show.id)
+      .then((seats) => {
+        if (active) {
+          setSeatList(seats);
+          const occupied = new Set(seats.filter((seat) => seat.ocupado).map((seat) => seat.name));
+          setSelected((current) => current.filter((seat) => !occupied.has(seat)));
+        }
+      })
+      .catch((failure) => {
+        if (active) {
+          setSeatLoadError(failure.message || 'No se pudieron cargar las butacas.');
+          setError(failure.message || 'No se pudieron cargar las butacas.');
+        }
+      })
+      .finally(() => {
+        if (active) setSeatsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [show.id]);
+
   useEffect(() => {
     if (step !== previousStep.current) {
       panel.current?.focus({ preventScroll: true });
@@ -38,7 +72,7 @@ function BookingFlow({ show }) {
       previousStep.current = step;
     }
   }, [step]);
-  const occupied = occupiedSeats(show, orders);
+  const occupied = occupiedSeats(bookingShow, orders);
   function select(seat) {
     setError('');
     if (!selected.includes(seat) && selected.length >= 8) {
@@ -59,7 +93,7 @@ function BookingFlow({ show }) {
   }
   function next() {
     try {
-      validateSeats(show, selected, readStorage('orders', []));
+      validateSeats(bookingShow, selected, readStorage('orders', []));
       setError('');
       setStep(2);
     } catch (failure) {
@@ -73,25 +107,36 @@ function BookingFlow({ show }) {
     setBusy(true);
     setError('');
     try {
-      const result = await purchase({
-        show,
-        seats: selected,
+      const selectedSeatIds = selected.map(
+        (name) => seatList.find((seat) => seat.name === name)?.id,
+      );
+      if (selectedSeatIds.some((id) => !id)) {
+        throw new Error('Actualiza la selección: no se encontraron los IDs de las butacas.');
+      }
+      const result = await createReservation({
+        show: bookingShow,
+        seatIds: selectedSeatIds,
         customer: {
           name: fields.name.trim(),
           email: fields.email.trim().toLowerCase(),
           accountEmail: user?.email || null,
         },
-        card: fields.card,
         movie,
         cinema,
       });
-      refreshOrders();
+      const storedOrders = readStorage('orders', []);
+      try {
+        writeStorage('orders', [result, ...storedOrders]);
+        refreshOrders();
+      } catch {
+        // La reserva ya está confirmada en el backend; conservarla en el estado de navegación.
+      }
       try {
         writeStorage(`draft.${show.id}`, []);
       } catch {
-        /* La compra ya está guardada. */
+        // La reserva ya está confirmada en el backend.
       }
-      navigate(`/web/comprobante/${result.id}`, { replace: true });
+      navigate(`/web/comprobante/${result.id}`, { replace: true, state: { order: result } });
     } catch (failure) {
       setError(failure.message || 'No pudimos completar la reserva. Inténtalo de nuevo.');
       refreshOrders();
@@ -132,10 +177,31 @@ function BookingFlow({ show }) {
             <>
               <span className="pub-eyebrow">Paso 1 de 3</span>
               <h2>Elige tu lugar favorito.</h2>
-              <SeatMap show={show} selected={selected} occupied={occupied} onSelect={select} />
+              {seatsLoading ? (
+                <p role="status">Cargando disponibilidad de butacas…</p>
+              ) : seatLoadError ? (
+                <p className="pub-error" role="alert">
+                  {seatLoadError}
+                </p>
+              ) : (
+                <SeatMap
+                  show={bookingShow}
+                  selected={selected}
+                  occupied={occupied}
+                  onSelect={select}
+                />
+              )}
               <div className="pub-section-heading pub-seat-bottom">
-                <SeatSelectionSummary selected={selected} price={show.price} onRemove={select} />
-                <button className="pub-button" disabled={!selected.length} onClick={next}>
+                <SeatSelectionSummary
+                  selected={selected}
+                  price={bookingShow.price}
+                  onRemove={select}
+                />
+                <button
+                  className="pub-button"
+                  disabled={!selected.length || seatsLoading || Boolean(seatLoadError)}
+                  onClick={next}
+                >
                   Continuar <ArrowRight size={18} />
                 </button>
               </div>
@@ -143,7 +209,7 @@ function BookingFlow({ show }) {
           ) : (
             <PaymentForm
               user={user}
-              total={bookingTotal(show.price, selected)}
+              total={bookingTotal(bookingShow.price, selected)}
               onPay={pay}
               onBack={() => {
                 setStep(1);
@@ -160,8 +226,9 @@ function BookingFlow({ show }) {
 }
 
 export default function BookingPage() {
+  const { movies, cinemas, shows } = usePublic();
   const [params] = useSearchParams();
-  const show = shows.find((item) => item.id === params.get('funcion'));
+  const show = shows.find((item) => String(item.id) === params.get('funcion'));
   if (!show || hasStarted(show))
     return (
       <EmptyState
@@ -175,5 +242,10 @@ export default function BookingPage() {
         Este enlace no tiene una función válida o su horario ya pasó.
       </EmptyState>
     );
-  return <BookingFlow key={show.id} show={show} />;
+  const movie = movies.find((item) => item.id === show.movieId);
+  const cinema = cinemas.find((item) => item.id === show.cinemaId);
+  if (!movie || !cinema) {
+    return <EmptyState title="No se pudo encontrar la película o la sede de esta función." />;
+  }
+  return <BookingFlow key={show.id} show={show} movie={movie} cinema={cinema} />;
 }

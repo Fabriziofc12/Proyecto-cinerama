@@ -18,6 +18,11 @@ public class FuncionController {
 
     private final FuncionService funcionService;
 
+    @GetMapping
+    public ResponseEntity<List<FuncionResponse>> listarProximas() {
+        return ResponseEntity.ok(funcionService.obtenerProximas());
+    }
+
     @GetMapping("/pelicula/{peliculaId}")
     public ResponseEntity<List<FuncionResponse>> listarPorPelicula(@PathVariable Integer peliculaId) {
         return ResponseEntity.ok(funcionService.obtenerPorPelicula(peliculaId));

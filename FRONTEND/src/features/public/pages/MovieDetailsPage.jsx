@@ -1,21 +1,24 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Play, Ticket } from 'lucide-react';
-import { categories, dates, filterShows, movies } from '../data/catalog';
+import { categories, dates, filterShows } from '../data/catalog';
 import { languageLabel } from '../utils/format';
 import Poster from '../components/Poster';
 import ShowFilters from '../components/ShowFilters';
 import Showtimes from '../components/Showtimes';
 import TrailerDialog from '../components/TrailerDialog';
 import EmptyState from '../components/EmptyState';
+import { usePublic } from '../context/PublicContext';
 
 export default function MovieDetailsPage() {
+  const { movies, cinemas, shows } = usePublic();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const [trailerOpen, setTrailerOpen] = useState(false);
   const movie = movies.find((item) => item.id === Number(id));
+  const movieShows = movie ? filterShows({ movieId: movie.id }, shows, cinemas) : [];
   const filters = {
-    date: movie?.status === 'presale' ? dates[2] : dates[0],
+    date: movieShows[0]?.date || dates[0],
     ...Object.fromEntries(params),
   };
   if (!movie)
@@ -100,7 +103,7 @@ export default function MovieDetailsPage() {
                 )
               }
             />
-            <Showtimes shows={filterShows({ ...filters, movieId: movie.id })} />
+            <Showtimes shows={filterShows({ ...filters, movieId: movie.id }, shows, cinemas)} />
           </>
         )}
       </section>

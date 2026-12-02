@@ -6,6 +6,43 @@
 - `BACKEND/`: aplicación Spring Boot.
 - `FRONTEND/`: aplicación React. Consulta [las instrucciones del frontend](FRONTEND/README.md) para ejecutarla.
 
+## Ejecutar el proyecto completo con Docker
+
+1. Copia `.env.example` a `.env` y reemplaza `DB_PASSWORD`, `SPRING_DATASOURCE_PASSWORD` y `JWT_SECRET` por valores aleatorios locales. Mantén iguales las dos contraseñas de PostgreSQL. `JWT_ISSUER` y `JWT_ACCESS_TOKEN_EXPIRATION_SECONDS` configuran el emisor y la vigencia del access token. El `.env` está excluido de Git.
+2. Desde la raíz, ejecuta `docker compose up --build`.
+3. Abre <http://localhost:3000>. Este modo sirve el frontend compilado con Nginx.
+
+### Ejecutar el frontend local con Vite
+
+Para desarrollar con Vite en el puerto `5173`, inicia primero la base de datos y el backend desde la raíz:
+
+```sh
+docker compose up --build -d db backend
+```
+
+Luego, desde `FRONTEND/`, instala dependencias y ejecuta Vite:
+
+```sh
+npm ci
+npm run dev
+```
+
+Abre <http://localhost:5173>. Vite reenvía `/api` al backend local en `localhost:8080`.
+
+PostgreSQL crea el esquema y carga los datos de demostración únicamente al inicializar un volumen vacío. Los SQL están separados por dependencia en `BACKEND/src/main/resources/db/`: referencias, cines y salas, películas, funciones y asientos, usuarios de prueba y reservas. Los afiches y las imágenes de sedes se tomaron de `FRONTEND/src/data/store.js`; los campos que el esquema todavía no modela (por ejemplo, gerente y estado/tipo de sala) siguen siendo propios del mock del panel.
+
+### Cuentas locales de demostración
+
+Escribe las credenciales manualmente en la pantalla de acceso; no se autocompletan. Son cuentas de desarrollo y no deben usarse en producción. Para evitar publicar contraseñas en el repositorio, los accesos se comparten por separado:
+
+| Rol | Correo |
+| --- | --- |
+| Administrador | `admin@cinerama.com` |
+| Operario | `anna.martinez@cinerama.com` |
+| Cliente | `cliente.demo@example.test` |
+
+No subas el archivo `.env`. En una base ya existente, los scripts de inicialización no se vuelven a ejecutar automáticamente; respalda los datos y revisa la migración necesaria antes de aplicar cambios. `90-user-role-migration.sql` es la migración para bases previas que aún no tienen la columna `rol`; las semillas no se deben volver a ejecutar a ciegas. No elimines el volumen de Docker si contiene datos que quieras conservar.
+
 ## Avance v0.3.0
 
 - Se actualizó el cálculo de tarifas de demostración según el día, los feriados y los preestrenos.

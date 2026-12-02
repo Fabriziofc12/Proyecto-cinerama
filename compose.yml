@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      TZ: ${TZ:-America/Lima}
+      POSTGRES_DB: ${DB_NAME:-cinerama_db}
+      POSTGRES_USER: ${DB_USERNAME:-cinerama}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - cinerama-db:/var/lib/postgresql/data
+      - ./BACKEND/src/main/resources/db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./BACKEND/src/main/resources/db/02-reference-data.sql:/docker-entrypoint-initdb.d/02-reference-data.sql:ro
+      - ./BACKEND/src/main/resources/db/03-cinema-data.sql:/docker-entrypoint-initdb.d/03-cinema-data.sql:ro
+      - ./BACKEND/src/main/resources/db/04-movie-data.sql:/docker-entrypoint-initdb.d/04-movie-data.sql:ro
+      - ./BACKEND/src/main/resources/db/05-screening-data.sql:/docker-entrypoint-initdb.d/05-screening-data.sql:ro
+      - ./BACKEND/src/main/resources/db/06-demo-users.sql:/docker-entrypoint-initdb.d/06-demo-users.sql:ro
+      - ./BACKEND/src/main/resources/db/07-demo-reservations.sql:/docker-entrypoint-initdb.d/07-demo-reservations.sql:ro
+      - ./BACKEND/src/main/resources/db/90-user-role-migration.sql:/docker-entrypoint-initdb.d/90-user-role-migration.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./BACKEND
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: ${TZ:-America/Lima}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-cinerama_db}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-cinerama}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      JWT_ISSUER: ${JWT_ISSUER:-https://cinerama.local}
+      JWT_ACCESS_TOKEN_EXPIRATION_SECONDS: ${JWT_ACCESS_TOKEN_EXPIRATION_SECONDS:-3600}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./FRONTEND
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  cinerama-db:

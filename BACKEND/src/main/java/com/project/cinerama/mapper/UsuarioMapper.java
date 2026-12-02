@@ -16,7 +16,8 @@ public class UsuarioMapper {
                 entity.getId(),
                 entity.getNombreCompleto(),
                 entity.getCorreoElectronico(),
-                entity.getFechaCreacion()
+                entity.getFechaCreacion(),
+                entity.getRol()
         );
     }
 }

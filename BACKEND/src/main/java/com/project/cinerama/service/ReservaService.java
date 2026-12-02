@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,12 +47,24 @@ public class ReservaService {
      * Creación Transaccional de Reservas con Bloqueo Pesimista (PESSIMISTIC_WRITE).
      */
     @Transactional
-    public ReservaResponse crearReserva(ReservaRequest request) {
-        // 1. Cargar la función
+    public ReservaResponse crearReserva(ReservaRequest request, Integer usuarioAutenticadoId) {
         FuncionEntity funcion = funcionRepository.findById(request.funcionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Función no encontrada con ID: " + request.funcionId()));
 
-        // 2. Verificar disponibilidad con BLOQUEO PESIMISTA (SELECT ... FOR UPDATE)
+        if (funcion.getFechaHoraInicio().isBefore(LocalDateTime.now())) {
+            throw new BusinessRuleException("No se pueden reservar asientos para una función que ya comenzó.");
+        }
+        if (request.asientoIds().size() > 8) {
+            throw new BusinessRuleException("No se pueden reservar más de 8 asientos por operación.");
+        }
+
+        List<AsientoEntity> asientosSolicitados = asientoRepository.findAllByIdsForUpdate(
+                request.asientoIds().stream().sorted().toList()
+        );
+        if (asientosSolicitados.size() != request.asientoIds().size()) {
+            throw new ResourceNotFoundException("Uno o más asientos seleccionados no existen.");
+        }
+
         List<DetalleReservaEntity> asientosOcupados = detalleReservaRepository.findAsientosOcupadosEnFuncionConLock(
                 request.funcionId(),
                 request.asientoIds()
@@ -59,49 +74,50 @@ public class ReservaService {
             throw new BusinessRuleException("Uno o más de los asientos seleccionados ya no se encuentran disponibles para esta función.");
         }
 
-        // 3. Resolver usuario opcional (NULL si es compra como invitado - RF-10)
         UsuarioEntity usuario = null;
-        if (request.usuarioId() != null) {
-            usuario = usuarioRepository.findById(request.usuarioId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + request.usuarioId()));
+        if (usuarioAutenticadoId != null) {
+            usuario = usuarioRepository.findById(usuarioAutenticadoId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Usuario autenticado no encontrado."));
+        } else if (request.nombreInvitado() == null || request.nombreInvitado().isBlank()
+                || request.correoInvitado() == null || request.correoInvitado().isBlank()) {
+            throw new BusinessRuleException("El nombre y correo son obligatorios para una reserva como invitado.");
         }
 
-        // 4. Calcular monto total (cantidad de asientos × precio de la función)
+        Map<Integer, AsientoEntity> asientosPorId = asientosSolicitados.stream()
+                .collect(Collectors.toMap(AsientoEntity::getId, Function.identity()));
+        for (Integer asientoId : request.asientoIds()) {
+            AsientoEntity asiento = asientosPorId.get(asientoId);
+            if (!asiento.getSala().getId().equals(funcion.getSala().getId())) {
+                throw new BusinessRuleException("El asiento ID " + asientoId + " no pertenece a la sala de esta función.");
+            }
+        }
+
         BigDecimal precioEntrada = funcion.getPrecioEntrada();
         BigDecimal montoTotal = precioEntrada.multiply(BigDecimal.valueOf(request.asientoIds().size()));
 
         ReservaEntity reserva = ReservaEntity.builder()
                 .funcion(funcion)
                 .usuario(usuario)
+                .nombreInvitado(usuario == null ? request.nombreInvitado().trim() : null)
+                .correoInvitado(usuario == null ? request.correoInvitado().trim().toLowerCase() : null)
                 .montoTotal(montoTotal)
                 .estado(ReservaEstado.CONFIRMADA)
                 .build();
 
-        // 5. Copiar precio histórico a cada detalle de la reserva
         for (Integer asientoId : request.asientoIds()) {
-            AsientoEntity asiento = asientoRepository.findById(asientoId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Asiento no encontrado con ID: " + asientoId));
-
-            // Validar que el asiento pertenezca a la sala de la función
-            if (!asiento.getSala().getId().equals(funcion.getSala().getId())) {
-                throw new BusinessRuleException("El asiento ID " + asientoId + " no pertenece a la sala de esta función.");
-            }
-
             DetalleReservaEntity detalle = DetalleReservaEntity.builder()
                     .reserva(reserva)
-                    .asiento(asiento)
+                    .asiento(asientosPorId.get(asientoId))
                     .precioUnitario(precioEntrada)
                     .build();
 
             reserva.getDetalles().add(detalle);
         }
 
-        // 6. Persistir en bloque con CascadeType.ALL
         ReservaEntity guardada = reservaRepository.save(reserva);
 
-        // Retornar detalle completo cargado
         return reservaRepository.findByIdConDetalles(guardada.getId())
                 .map(reservaMapper::toResponse)
-                .orElse(reservaMapper.toResponse(guardada));
+                .orElseThrow(() -> new IllegalStateException("No se pudo recuperar la reserva recién creada."));
     }
 }

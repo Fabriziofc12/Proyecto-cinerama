@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { CinemaContext } from './CinemaState';
+import { usePublic } from '../features/public/context/PublicContext';
 import {
   branches, movies, movieCinema, screenings,
   orders, halls, recentActivity, alerts, occupancyByHall,
@@ -19,6 +20,7 @@ const PERMS = {
 };
 
 export function CinemaProvider({ children }) {
+  const { user } = usePublic();
   // 'all' = visión global Admin Central | número = cine específico
   const [currentCinemaId, setCurrentCinemaId] = useState('all');
   
@@ -26,13 +28,23 @@ export function CinemaProvider({ children }) {
   const [allScreenings, setAllScreenings] = useState(screenings);
   const [allOrders, setAllOrders] = useState(orders);
 
-  // Usuario simulado. role: 'admin' puede cambiar currentCinemaId.
-  // Un 'manager' tiene branchId fijo y no puede cambiarlo.
-  const [currentUser] = useState({
-    id: 1, name: 'Admin Central', role: 'admin',
-    branchId: null, // null = acceso global
-    avatar: 'AC',
-  });
+  const currentUser = useMemo(() => {
+    const role =
+      user?.role === 'admin' ? 'admin' : user?.role === 'operario' ? 'operator' : 'customer';
+    const name = user?.name || 'Usuario sin sesión';
+    return {
+      id: user?.id ?? null,
+      name,
+      role,
+      branchId: null,
+      avatar: name
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase(),
+    };
+  }, [user]);
 
   const isAdminCentral = currentUser.role === 'admin';
 

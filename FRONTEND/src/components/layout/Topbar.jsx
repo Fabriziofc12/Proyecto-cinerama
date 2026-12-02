@@ -119,21 +119,29 @@ export default function Topbar({ onMenuToggle, onNotifToggle, notifOpen, onNotif
           <div className="topbar-user-info">
             <span className="topbar-username">{currentUser.name}</span>
             <span className="topbar-role">
-              {currentUser.role === 'admin' ? 'Administrador Central' : 'Administrador Local'}
+              {currentUser.role === 'admin'
+                ? 'Administrador Central'
+                : currentUser.role === 'operator'
+                  ? 'Operario'
+                  : 'Administrador Local'}
             </span>
           </div>
           <ChevronDown size={14} color="var(--text-muted)" style={{ transition: 'transform 0.2s', transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
           
           {userMenuOpen && (
             <div className="user-dropdown-menu">
-              <div className="user-dropdown-item" onClick={() => navigate('/settings')}>
-                <User size={16} />
-                <span>Mi Perfil</span>
-              </div>
-              <div className="user-dropdown-item" onClick={() => navigate('/settings')}>
-                <Settings size={16} />
-                <span>Configuración</span>
-              </div>
+              {currentUser.role !== 'operator' && (
+                <>
+                  <div className="user-dropdown-item" onClick={() => navigate('/settings')}>
+                    <User size={16} />
+                    <span>Mi Perfil</span>
+                  </div>
+                  <div className="user-dropdown-item" onClick={() => navigate('/settings')}>
+                    <Settings size={16} />
+                    <span>Configuración</span>
+                  </div>
+                </>
+              )}
               <div className="dropdown-divider"></div>
               <div 
                 className="user-dropdown-item logout-item" 

@@ -12,15 +12,15 @@ import {
   Sofa,
   Ticket,
 } from 'lucide-react';
-import { categories, movies, cinemas } from '../data/catalog';
+import { categories } from '../data/catalog';
 import HeroBackdrop from '../components/HeroBackdrop';
 import MovieCard from '../components/MovieCard';
 import Poster from '../components/Poster';
 import ShowFilters from '../components/ShowFilters';
 import useReveal from '../hooks/useReveal';
 import useCarousel from '../hooks/useCarousel';
+import { usePublic } from '../context/PublicContext';
 
-const featured = [movies[4], movies[3], movies[2]];
 const headlines = [
   'La música se vive.\nEl cine se siente.',
   'La próxima batalla\nse vive en pantalla.',
@@ -53,6 +53,8 @@ const experiences = [
 ];
 
 export default function HomePage() {
+  const { movies, cinemas } = usePublic();
+  const featured = [movies[4], movies[3], movies[2]].filter(Boolean);
   const { slide, fading, changeSlide, autoplay, toggleAutoplay, setHovered, setFocused } =
     useCarousel(featured.length, AUTOPLAY_MS);
   const [category, setCategory] = useState('active');
@@ -87,6 +89,15 @@ export default function HomePage() {
       filters.movieId
         ? `/web/pelicula/${filters.movieId}?${params}#funciones`
         : `/web/peliculas?${params}`,
+    );
+  }
+
+  if (!movie || !cinemas.length) {
+    return (
+      <section className="pub-section pub-page">
+        <h1>La cartelera aún no tiene datos.</h1>
+        <p className="pub-lead">Agrega datos de demostración en la base de datos.</p>
+      </section>
     );
   }
 

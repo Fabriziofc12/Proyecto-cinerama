@@ -1,7 +1,9 @@
-import { cinemas, dates, movies } from '../data/catalog';
+import { dates } from '../data/catalog';
 import { dateLabel, localDate } from '../utils/format';
+import { usePublic } from '../context/PublicContext';
 
 export default function ShowFilters({ filters, onChange, withMovie = false, fixedCinema = false }) {
+  const { cinemas, movies } = usePublic();
   const update = (key, value) =>
     onChange({ ...filters, [key]: value, ...(key === 'city' ? { cinemaId: '' } : {}) });
   const availableCinemas = cinemas.filter(

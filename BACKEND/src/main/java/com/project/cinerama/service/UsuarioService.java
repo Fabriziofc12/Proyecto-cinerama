@@ -6,6 +6,7 @@ import com.project.cinerama.exception.BusinessRuleException;
 import com.project.cinerama.exception.ResourceNotFoundException;
 import com.project.cinerama.mapper.UsuarioMapper;
 import com.project.cinerama.persistence.entity.UsuarioEntity;
+import com.project.cinerama.persistence.entity.UsuarioRol;
 import com.project.cinerama.persistence.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,7 +44,8 @@ public class UsuarioService {
      */
     @Transactional
     public UsuarioResponse registrar(UsuarioRequest request) {
-        if (usuarioRepository.existsByCorreoElectronico(request.correoElectronico())) {
+        String correo = request.correoElectronico().trim().toLowerCase(Locale.ROOT);
+        if (usuarioRepository.existsByCorreoElectronico(correo)) {
             throw new BusinessRuleException("El correo electrónico ya se encuentra registrado.");
         }
 
@@ -50,9 +53,10 @@ public class UsuarioService {
         String contrasenaHasheada = passwordEncoder.encode(request.contrasena());
 
         UsuarioEntity usuario = UsuarioEntity.builder()
-                .nombreCompleto(request.nombreCompleto())
-                .correoElectronico(request.correoElectronico())
+                .nombreCompleto(request.nombreCompleto().trim())
+                .correoElectronico(correo)
                 .contrasenaHash(contrasenaHasheada)
+                .rol(UsuarioRol.CLIENTE)
                 .build();
 
         UsuarioEntity guardado = usuarioRepository.save(usuario);

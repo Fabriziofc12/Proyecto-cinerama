@@ -13,9 +13,10 @@ const ticketStatus = { approved: 'Válido', refunded: 'Reembolsado', rejected: '
 const tabs = ['Pedidos', 'Boletos', 'Reembolsos', 'Validación', 'Venta Presencial'];
 
 export default function TicketOperations() {
-  const { activeOrders, activeScreenings, enabledMovies, activeBranch, processLocalSale, refundOrder, cancelOrder } = useCinema();
+  const { activeOrders, activeScreenings, enabledMovies, activeBranch, currentUser, processLocalSale, refundOrder, cancelOrder } = useCinema();
 
-  const [activeTab, setActiveTab] = useState('Pedidos');
+  const [activeTab, setActiveTab] = useState(currentUser.role === 'operator' ? 'Validación' : 'Pedidos');
+  const visibleTabs = currentUser.role === 'operator' ? ['Validación'] : tabs;
   const [search, setSearch] = useState('');
   const [qrInput, setQrInput] = useState('');
   const [qrResult, setQrResult] = useState(null);
@@ -59,13 +60,17 @@ export default function TicketOperations() {
         <div>
           <h1 className="page-title">Operaciones de Taquilla</h1>
           <p className="page-subtitle">
-            {activeBranch ? `Gestionando taquilla en ${activeBranch.name}` : 'Gestionando taquilla de la red'}
+            {currentUser.role === 'operator'
+              ? 'Validación de entradas'
+              : activeBranch
+                ? `Gestionando taquilla en ${activeBranch.name}`
+                : 'Gestionando taquilla de la red'}
           </p>
         </div>
       </div>
 
       <div className="tabs mb-6">
-        {tabs.map(t => (
+        {visibleTabs.map(t => (
           <button key={t} className={`tab ${activeTab === t ? 'active' : ''}`} onClick={() => setActiveTab(t)}>
             {t === 'Venta Presencial' ? 'Venta Presencial' : t}
             {t === 'Reembolsos' && <span className="badge badge-orange" style={{ marginLeft: 6 }}>{refunded.length}</span>}
@@ -74,7 +79,7 @@ export default function TicketOperations() {
       </div>
 
       {/* PEDIDOS */}
-      {activeTab === 'Pedidos' && (
+      {activeTab === 'Pedidos' && currentUser.role !== 'operator' && (
         <>
           <div className="flex-between mb-4">
             <div className="search-bar" style={{ flex: 1, maxWidth: 360 }}>
@@ -129,7 +134,7 @@ export default function TicketOperations() {
       )}
 
       {/* BOLETOS */}
-      {activeTab === 'Boletos' && (
+      {activeTab === 'Boletos' && currentUser.role !== 'operator' && (
         <div className="grid-3">
           {activeOrders.map(o => {
             const status = ticketStatus[o.status] || 'Válido';
@@ -156,7 +161,7 @@ export default function TicketOperations() {
       )}
 
       {/* REEMBOLSOS */}
-      {activeTab === 'Reembolsos' && (
+      {activeTab === 'Reembolsos' && currentUser.role !== 'operator' && (
         <div className="table-wrapper card" style={{ padding: 0 }}>
           <table className="table">
             <thead>
@@ -236,7 +241,7 @@ export default function TicketOperations() {
       )}
 
       {/* VENTA PRESENCIAL (TAQUILLA INTERACTIVA) */}
-      {activeTab === 'Venta Presencial' && (
+      {activeTab === 'Venta Presencial' && currentUser.role !== 'operator' && (
         <div style={{ display: 'flex', gap: 24, flexDirection: 'column' }}>
           {checkoutSuccess ? (
             <div className="card" style={{ textAlign: 'center', padding: '40px 20px', maxWidth: 600, margin: '0 auto', border: '1px solid var(--emerald)', background: 'var(--emerald-dim)' }}>

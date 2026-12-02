@@ -32,6 +32,12 @@ public class ReservaEntity {
     @JoinColumn(name = "funcion_id", nullable = false)
     private FuncionEntity funcion;
 
+    @Column(name = "nombre_invitado", length = 150)
+    private String nombreInvitado;
+
+    @Column(name = "correo_invitado", length = 150)
+    private String correoInvitado;
+
     @Column(name = "monto_total", nullable = false, precision = 10, scale = 2)
     private BigDecimal montoTotal;
 

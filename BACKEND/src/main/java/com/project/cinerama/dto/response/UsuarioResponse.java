@@ -1,5 +1,7 @@
 package com.project.cinerama.dto.response;
 
+import com.project.cinerama.persistence.entity.UsuarioRol;
+
 import java.time.LocalDateTime;
 
 /**
@@ -10,5 +12,6 @@ public record UsuarioResponse(
     Integer       id,
     String        nombreCompleto,
     String        correoElectronico,
-    LocalDateTime fechaCreacion
+    LocalDateTime fechaCreacion,
+    UsuarioRol    rol
 ) {}

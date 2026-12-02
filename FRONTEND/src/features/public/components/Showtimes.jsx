@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
-import { cinemas } from '../data/catalog';
 import { dateLabel, hasStarted, languageLabel, money } from '../utils/format';
 import { occupiedSeats } from '../services/demoBooking';
 import { usePublic } from '../context/PublicContext';
 import EmptyState from './EmptyState';
 
 export default function Showtimes({ shows }) {
-  const { orders } = usePublic();
+  const { orders, cinemas } = usePublic();
   if (!shows.length)
     return (
       <EmptyState title="Sin funciones para esta selección">

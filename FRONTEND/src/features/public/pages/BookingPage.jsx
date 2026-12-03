@@ -248,6 +248,12 @@ export default function BookingPage() {
   if (!movie || !cinema) {
     return <EmptyState title="No se pudo encontrar la película o la sede de esta función." />;
   }
-  if (!user) return <Navigate to={`/web/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (!user)
+    return (
+      <Navigate
+        to={`/web/login?next=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+      />
+    );
   return <BookingFlow key={show.id} show={show} movie={movie} cinema={cinema} />;
 }

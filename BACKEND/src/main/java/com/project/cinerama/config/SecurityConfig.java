@@ -26,7 +26,7 @@ public class SecurityConfig {
                                 "/api/cines/**",
                                 "/api/funciones/**",
                                 "/api/asientos/funcion/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/reservas").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/reservas").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/reservas/mis").hasAnyRole("CLIENTE", "ADMIN", "OPERARIO")
                         .requestMatchers("/api/usuarios/**",
                                 "/api/dashboard/**",

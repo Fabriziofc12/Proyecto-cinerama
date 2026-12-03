@@ -131,6 +131,25 @@ test('la reserva envía los IDs al backend y nunca envía datos de tarjeta', asy
   assert.equal(order.total, 36);
 });
 
+test('createReservation lanza un error cuando el servidor devuelve 401', async () => {
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ message: 'No autenticado' }), {
+      status: 401,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  await assert.rejects(
+    () =>
+      createReservation({
+        show: { id: 8 },
+        seatIds: [101],
+        customer: { name: 'Anon', email: 'anon@example.test' },
+        movie: { poster: '/poster.jpg' },
+      }),
+    /No autenticado/,
+  );
+});
+
 test('el historial de cuenta carga las reservas del usuario y las adapta al formato del comprobante', async () => {
   globalThis.fetch = async (url) => {
     assert.equal(url, '/api/reservas/mis');

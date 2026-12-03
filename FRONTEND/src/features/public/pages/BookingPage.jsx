@@ -1,6 +1,6 @@
 import BookingProgress from '../components/BookingProgress';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { usePublic } from '../context/PublicContext';
 import { occupiedSeats, validateSeats } from '../services/demoBooking';
@@ -226,7 +226,8 @@ function BookingFlow({ show, movie, cinema }) {
 }
 
 export default function BookingPage() {
-  const { movies, cinemas, shows } = usePublic();
+  const { user, movies, cinemas, shows } = usePublic();
+  const location = useLocation();
   const [params] = useSearchParams();
   const show = shows.find((item) => String(item.id) === params.get('funcion'));
   if (!show || hasStarted(show))
@@ -247,5 +248,6 @@ export default function BookingPage() {
   if (!movie || !cinema) {
     return <EmptyState title="No se pudo encontrar la película o la sede de esta función." />;
   }
+  if (!user) return <Navigate to={`/web/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <BookingFlow key={show.id} show={show} movie={movie} cinema={cinema} />;
 }

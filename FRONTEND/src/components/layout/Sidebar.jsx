@@ -29,6 +29,8 @@ const navLocal = [
   { to: '/reports',    icon: BarChart3,       label: 'Reportes Locales' },
 ];
 
+const navOperator = [{ to: '/tickets', icon: Ticket, label: 'Validar entradas' }];
+
 // Items bloqueados para Admin Local (muestra el candado pero no navega)
 const navBlocked = [
   { icon: Building2, label: 'Gestión de Cines' },
@@ -37,8 +39,9 @@ const navBlocked = [
 ];
 
 export default function Sidebar({ open }) {
-  const { isAdminCentral } = useCinema();
-  const nav = isAdminCentral ? navAdmin : navLocal;
+  const { isAdminCentral, currentUser } = useCinema();
+  const isOperator = currentUser.role === 'operator';
+  const nav = isOperator ? navOperator : isAdminCentral ? navAdmin : navLocal;
 
   return (
     <aside className={`sidebar ${open ? 'open' : 'collapsed'}`}>
@@ -48,7 +51,7 @@ export default function Sidebar({ open }) {
           <div>
             <div className="brand-name">Cinerama</div>
             <div className="brand-tag">
-              {isAdminCentral ? 'Admin Central' : 'Cine Local'}
+              {isOperator ? 'Operario' : isAdminCentral ? 'Admin Central' : 'Cine Local'}
             </div>
           </div>
         )}
@@ -58,7 +61,7 @@ export default function Sidebar({ open }) {
         {/* Sección principal */}
         {open && (
           <div className="nav-section-label">
-            {isAdminCentral ? 'Administración Global' : 'Mi Cine'}
+            {isOperator ? 'Taquilla' : isAdminCentral ? 'Administración Global' : 'Mi Cine'}
           </div>
         )}
         {nav.map(({ to, icon: Icon, label }) => (
@@ -73,7 +76,7 @@ export default function Sidebar({ open }) {
         ))}
 
         {/* Items bloqueados para admin local */}
-        {!isAdminCentral && (
+        {!isAdminCentral && !isOperator && (
           <>
             {open && <div className="nav-section-label" style={{ marginTop: 12 }}>Acceso Restringido</div>}
             {navBlocked.map(({ icon: Icon, label }) => (

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin } from 'lucide-react';
-import { cinemas } from '../data/catalog';
 import Poster from '../components/Poster';
 import EmptyState from '../components/EmptyState';
+import { usePublic } from '../context/PublicContext';
 
 export default function CinemasPage() {
+  const { cinemas } = usePublic();
   const [city, setCity] = useState('');
   const [format, setFormat] = useState('');
   const filtered = cinemas.filter(

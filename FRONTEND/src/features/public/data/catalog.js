@@ -13,8 +13,9 @@ export const movies = sourceMovies.map((movie) => ({
   status: movie.id === 4 ? 'presale' : [7, 8].includes(movie.id) ? 'upcoming' : 'active',
 }));
 export const cinemas = sourceBranches.filter((cinema) => cinema.status === 'active');
-export const dates = nextDays();
-export const shows = dates.flatMap((date, day) =>
+export const dates = nextDays(14);
+
+export const shows = nextDays().flatMap((date, day) =>
   movies.flatMap((movie) => {
     if (movie.status === 'upcoming' || (movie.status === 'presale' && day < 2)) return [];
     return cinemas.flatMap((cinema) => {
@@ -44,9 +45,9 @@ export const shows = dates.flatMap((date, day) =>
   }),
 );
 
-export function filterShows(filters = {}, source = shows) {
+export function filterShows(filters = {}, source = shows, cinemaSource = cinemas) {
   return source.filter((show) => {
-    const cinema = cinemas.find((item) => item.id === show.cinemaId);
+    const cinema = cinemaSource.find((item) => item.id === show.cinemaId);
     return (
       (!filters.movieId || show.movieId === Number(filters.movieId)) &&
       (!filters.cinemaId || show.cinemaId === Number(filters.cinemaId)) &&

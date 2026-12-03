@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { cinemas } from '../data/catalog';
 import { dateLabel, languageLabel } from '../utils/format';
+import { usePublic } from '../context/PublicContext';
 
 export default function ActiveFilters({ filters, onChange }) {
+  const { cinemas } = usePublic();
   const labels = {
     q: `Título: ${filters.q || ''}`,
     city: filters.city,

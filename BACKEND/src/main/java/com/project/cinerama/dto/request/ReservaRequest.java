@@ -2,6 +2,8 @@ package com.project.cinerama.dto.request;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
 
 import java.util.Set;
 
@@ -12,14 +14,20 @@ import java.util.Set;
  * RN-02: El Service verifica disponibilidad con PESSIMISTIC_WRITE lock.
  * RN-03: El Service calcula montoTotal = asientoIds.size() × funcion.precioEntrada.
  *
- * usuarioId puede ser null si la compra es como invitado (RF-10).
+ * La identidad del usuario se obtiene del JWT, nunca de este request.
+ * La ausencia de autenticación representa una compra como invitado (RF-10).
  */
 public record ReservaRequest(
 
     @NotNull(message = "Debe indicar la función")
     Integer funcionId,
 
-    Integer usuarioId,   // nullable → compra como invitado (RF-10)
+    @Size(max = 150, message = "El nombre no puede superar los 150 caracteres")
+    String nombreInvitado,
+
+    @Email(message = "El correo del invitado no es válido")
+    @Size(max = 150, message = "El correo no puede superar los 150 caracteres")
+    String correoInvitado,
 
     @NotEmpty(message = "Debe seleccionar al menos un asiento")
     Set<Integer> asientoIds

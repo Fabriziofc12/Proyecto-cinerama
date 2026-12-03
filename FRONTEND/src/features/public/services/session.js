@@ -2,7 +2,18 @@ const key = 'cinerama.public.v1.session';
 
 export function readSession() {
   try {
-    return JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null');
+    const session = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null');
+    if (!session) return null;
+    if (
+      typeof session.accessToken !== 'string' ||
+      !session.accessToken ||
+      !Number.isFinite(session.expiresAt) ||
+      session.expiresAt <= Date.now()
+    ) {
+      clearSession();
+      return null;
+    }
+    return session;
   } catch {
     return null;
   }

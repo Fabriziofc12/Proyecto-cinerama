@@ -9,7 +9,6 @@ import {
   purchase,
   validateSeats,
 } from '../src/features/public/services/demoBooking.js';
-import { login, register } from '../src/features/public/services/demoAuth.js';
 import { readStorage, writeStorage } from '../src/features/public/services/storage.js';
 
 let saved;
@@ -147,8 +146,8 @@ test('el registro exige coincidencia de contraseña y correo válido', () => {
   const account = {
     name: 'Prueba',
     email: 'prueba@example.com',
-    password: 'Cinerama123',
-    confirm: 'Cinerama123',
+    password: 'Password123',
+    confirm: 'Password123',
   };
   assert.equal(validateRegistration(account), '');
   assert.notEqual(validateRegistration({ ...account, confirm: 'otra' }), '');
@@ -188,22 +187,6 @@ test('no se confirma una compra cuando falla el almacenamiento', async () => {
     throw new Error('Almacenamiento lleno');
   };
   await assert.rejects(purchase(booking(['E4'])), /Almacenamiento lleno/);
-});
-
-test('cliente y administrador demo tienen roles diferentes y se rechaza contraseña incorrecta', async () => {
-  assert.equal((await login('cliente@demo.pe', 'Cinerama123')).role, 'customer');
-  assert.equal((await login('admin@demo.pe', 'Cinerama123')).role, 'admin');
-  await assert.rejects(login('admin@demo.pe', 'incorrecta'));
-});
-
-test('la cuenta registrada permite iniciar sesión y no guarda la contraseña en texto', async () => {
-  await register({ name: 'Prueba', email: 'NUEVO@example.com', password: 'DemoPassword123' });
-  assert.equal((await login('nuevo@example.com', 'DemoPassword123')).role, 'customer');
-  await assert.rejects(
-    register({ name: 'Otra', email: 'nuevo@example.com', password: 'OtraPassword123' }),
-    /registrado/,
-  );
-  assert.ok(!JSON.stringify([...saved.values()]).includes('DemoPassword123'));
 });
 
 test('datos locales corruptos se recuperan con un estado vacío', () => {

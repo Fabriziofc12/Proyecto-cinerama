@@ -19,8 +19,7 @@ import {
 } from 'lucide-react';
 // Contexto público: proporciona el usuario actual y la función para iniciar sesión.
 import { usePublic } from '../context/PublicContext';
-// Servicios de autenticación demo y credenciales rápidas para las pruebas.
-import { adminCredentials, demoCredentials, login, register } from '../services/demoAuth';
+import { login, register } from '../services/authApi';
 // Validación de los datos introducidos durante el registro.
 import { validateRegistration } from '../utils/validation';
 
@@ -40,7 +39,7 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   // Guarda el mensaje de error que se presenta al usuario.
   const [error, setError] = useState('');
-  // Guarda avisos informativos, como las credenciales demo cargadas.
+  // Guarda avisos informativos del formulario.
   const [notice, setNotice] = useState('');
   // Indica si la sesión debe conservarse en el navegador.
   const [rememberMe, setRememberMe] = useState(true);
@@ -48,7 +47,19 @@ export default function AuthPage() {
   const [fields, setFields] = useState({ name: '', email: '', password: '', confirm: '' });
 
   // Redirige a los usuarios que ya tienen una sesión activa.
-  if (user) return <Navigate to={user.role === 'admin' ? '/dashboard' : '/web/cuenta'} replace />;
+  if (user)
+    return (
+      <Navigate
+        to={
+          user.role === 'admin'
+            ? '/dashboard'
+            : user.role === 'operario'
+              ? '/tickets'
+              : '/web/cuenta'
+        }
+        replace
+      />
+    );
 
   // Actualiza un campo del formulario y limpia el error anterior.
   const update = (key, value) => {
@@ -150,9 +161,11 @@ export default function AuthPage() {
       navigate(
         session.role === 'admin'
           ? '/dashboard'
-          : target?.startsWith('/web/') && !target.startsWith('/web/login')
-            ? target
-            : '/web/cuenta',
+          : session.role === 'operario'
+            ? '/tickets'
+            : target?.startsWith('/web/') && !target.startsWith('/web/login')
+              ? target
+              : '/web/cuenta',
         { replace: true },
       );
     } catch (failure) {
@@ -162,14 +175,6 @@ export default function AuthPage() {
       // Reactiva los controles cuando la solicitud termina.
       setBusy(false);
     }
-  }
-
-  // Carga en un clic las credenciales de una cuenta demo para probar el flujo.
-  function fillDemo(creds, label) {
-    setMode('login');
-    setFields((prev) => ({ ...prev, ...creds }));
-    setError('');
-    setNotice(`Credenciales de ${label} cargadas. Haz clic en "Iniciar sesión".`);
   }
 
   // Renderiza la composición visual completa de la página de autenticación.
@@ -266,39 +271,8 @@ export default function AuthPage() {
           <p className="pub-muted">
             {mode === 'login'
               ? 'Ingresa tus datos para ver tus reservas y entradas.'
-              : 'Guarda tus reservas de prueba con una cuenta local.'}
+              : 'Crea una cuenta para guardar y consultar tus reservas.'}
           </p>
-        </div>
-
-        {/* Accesos rápidos para probar cuentas demo sin escribir credenciales. */}
-        <div className="pub-quick-demo-banner">
-          <div className="pub-quick-demo-header">
-            <span className="pub-quick-demo-title">
-              <Sparkles size={14} /> Acceso rápido de demostración:
-            </span>
-          </div>
-          <div className="pub-quick-demo-chips">
-            <button
-              type="button"
-              className="pub-demo-chip"
-              onClick={() => fillDemo(demoCredentials, 'Cliente')}
-              disabled={busy}
-              title="Cargar credenciales de cliente demo"
-            >
-              <User size={13} />
-              <span>Cliente Demo</span>
-            </button>
-            <button
-              type="button"
-              className="pub-demo-chip pub-demo-chip-admin"
-              onClick={() => fillDemo(adminCredentials, 'Administrador')}
-              disabled={busy}
-              title="Cargar credenciales de administrador demo"
-            >
-              <ShieldCheck size={13} />
-              <span>Administrador</span>
-            </button>
-          </div>
         </div>
 
         {/* Avisos informativos y mensajes de error del formulario. */}
@@ -450,7 +424,7 @@ export default function AuthPage() {
                 className="pub-text-link pub-forgot-pwd"
                 onClick={() => {
                   setNotice(
-                    'Las cuentas de demostración usan Cinerama123. Las cuentas que creaste usan tu propia contraseña. Este prototipo no envía correos de recuperación; puedes usar el acceso de demostración para continuar.',
+                    'Este prototipo no envía correos de recuperación. Si no puedes acceder, contacta al administrador del sistema.',
                   );
                 }}
               >
@@ -474,12 +448,11 @@ export default function AuthPage() {
           </button>
         </form>
 
-        {/* Nota final sobre el carácter local y demostrativo de la autenticación. */}
+        {/* La sesión se conserva únicamente en el navegador; los cobros siguen siendo simulados. */}
         <div className="pub-auth-security-footer">
           <ShieldCheck size={16} />
           <span>
-            Prototipo local: sin cobros reales. Si desmarcas Recordar, la sesión dura hasta cerrar
-            esta pestaña.
+            Sin cobros reales. Si desmarcas Recordar, la sesión dura hasta cerrar esta pestaña.
           </span>
         </div>
       </div>

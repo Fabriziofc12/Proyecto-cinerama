@@ -12,7 +12,13 @@ function storage() {
 test('Recordar conserva la sesión; desmarcarla la limita a la pestaña y elimina la anterior', () => {
   globalThis.localStorage = storage();
   globalThis.sessionStorage = storage();
-  const user = { name: 'Cliente', email: 'cliente@demo.pe', role: 'customer' };
+  const user = {
+    name: 'Cliente',
+    email: 'cliente@example.test',
+    role: 'cliente',
+    accessToken: 'signed.jwt.token',
+    expiresAt: Date.now() + 3600 * 1000,
+  };
   saveSession(user, true);
   assert.deepEqual(readSession(), user);
   globalThis.sessionStorage = storage();
@@ -29,11 +35,24 @@ test('Recordar conserva la sesión; desmarcarla la limita a la pestaña y elimin
 test('Un fallo al cambiar persistencia no anuncia una sesión nueva ni pierde la anterior', () => {
   globalThis.localStorage = storage();
   globalThis.sessionStorage = storage();
-  const first = { email: 'first@demo.pe' };
+  const first = {
+    email: 'first@example.test',
+    accessToken: 'first.jwt.token',
+    expiresAt: Date.now() + 3600 * 1000,
+  };
   saveSession(first, true);
   globalThis.localStorage.removeItem = () => {
     throw Error('Almacenamiento bloqueado');
   };
-  assert.throws(() => saveSession({ email: 'second@demo.pe' }, false));
+  assert.throws(() =>
+    saveSession(
+      {
+        email: 'second@example.test',
+        accessToken: 'second.jwt.token',
+        expiresAt: Date.now() + 3600 * 1000,
+      },
+      false,
+    ),
+  );
   assert.deepEqual(readSession(), first);
 });

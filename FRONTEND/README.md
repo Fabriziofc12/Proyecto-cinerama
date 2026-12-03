@@ -1,17 +1,23 @@
 # Cinerama · Frontend React
 
-Aplicación React con Vite, independiente de `BACKEND`.
+Aplicación React con Vite conectada a la API de `BACKEND`.
 
 ## Ejecutar
 
-Requiere Node.js 22.12 o superior. Desde esta carpeta:
+Requiere Node.js 22.12 o superior. Primero, desde la raíz del repositorio, inicia PostgreSQL y el backend:
+
+```sh
+docker compose up --build -d db backend
+```
+
+Luego, desde esta carpeta:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Vite muestra la dirección local. La ruta de inicio es `/WebHome`.
+Abre <http://localhost:5173>. La ruta de inicio es `/WebHome`.
 
 ## Comprobar
 
@@ -31,7 +37,15 @@ npm run format:check
 
 ## Alcance de esta entrega
 
-El sitio público incluye cartelera, selección de función y butacas, compra de demostración y comprobante local. No realiza cobros ni está conectado con el backend; los horarios, la disponibilidad y las reservas son datos de demostración.
+El sitio público permite consultar la cartelera, elegir butacas y registrar reservas. El acceso y el registro usan JWT; las credenciales se escriben manualmente y los nuevos registros reciben el rol `CLIENTE`. No realiza cobros.
+
+## Integración con el backend
+
+La cartelera, los cines, las funciones, la disponibilidad de asientos y la creación de reservas se consultan en `/api`. Vite reenvía esas peticiones a `http://localhost:8080` durante el desarrollo. Con Docker Compose, el frontend compilado se sirve en <http://localhost:3000> y Nginx reenvía `/api` al contenedor del backend.
+
+Las reservas se persisten en PostgreSQL. Al iniciar sesión, la cuenta carga el historial del usuario desde la API; las reservas de invitado y el comprobante actual también se conservan en este navegador. El formulario de tarjeta es solo una simulación local: los datos de tarjeta no se envían a la API ni se guardan.
+
+El panel de administración completo requiere el rol `ADMIN`. `OPERARIO` solo puede abrir la pantalla de validación; esa validación todavía usa datos locales de demostración.
 
 La tarifa de demostración es S/ 12 los martes, S/ 13 los lunes y miércoles, y S/ 19 de jueves a domingo. También es S/ 19 en preestrenos y feriados nacionales peruanos. Las fechas no laborables decretadas por la PCM se mantienen en `src/features/public/utils/pricing.js` y deben actualizarse cuando se publiquen; consulta el calendario oficial en <https://www.gob.pe/feriados>.
 

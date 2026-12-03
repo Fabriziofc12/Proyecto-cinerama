@@ -50,6 +50,11 @@ public class UsuarioEntity {
     @Column(name = "contrasena_hash", nullable = false, length = 255)
     private String contrasenaHash;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rol", nullable = false, length = 20)
+    @Builder.Default
+    private UsuarioRol rol = UsuarioRol.CLIENTE;
+
     /**
      * DEFAULT now() en la BD. Se puede omitir en el INSERT y la BD lo auto-completa.
      * @Column(insertable = false) le dice a Hibernate que NO incluya este campo

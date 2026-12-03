@@ -1,7 +1,0 @@
-{
-  "task_id": "task-auth-reservation-guard",
-  "task_description": "Prevent unauthenticated users from creating reservations. They must still be able to browse movies, screenings, and seat availability. The fix requires two independent changes: (1) change the Spring Security rule that currently opens POST /api/reservas to everyone, and (2) add a client-side auth guard to BookingPage so unauthenticated users are redirected to login before they can interact with the booking flow.",
-  "status": "pending",
-  "feature_order": ["FEAT-001", "FEAT-002"],
-  "blocked_reason": null
-}

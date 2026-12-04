@@ -10,7 +10,7 @@ async function request(path, options = {}) {
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const apiBase = (typeof import.meta !== 'undefined' ? import.meta?.env?.VITE_API_URL : undefined)
-                  ?? (typeof process !== 'undefined' ? process.env?.VITE_API_URL : undefined)
+                  ?? (typeof globalThis !== 'undefined' ? globalThis.process?.env?.VITE_API_URL : undefined)
                   ?? '';
   const response = await fetch(`${apiBase}/api${path}`, { ...requestOptions, headers });
 

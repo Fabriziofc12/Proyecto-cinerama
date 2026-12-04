@@ -9,7 +9,11 @@ async function request(path, options = {}) {
   const accessToken = readSession()?.accessToken;
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  const response = await fetch(`/api${path}`, { ...requestOptions, headers });
+  const apiBase =
+    (typeof import.meta !== 'undefined' ? import.meta?.env?.VITE_API_URL : undefined) ??
+    (typeof globalThis !== 'undefined' ? globalThis.process?.env?.VITE_API_URL : undefined) ??
+    '';
+  const response = await fetch(`${apiBase}/api${path}`, { ...requestOptions, headers });
 
   if (response.status === 204) return null;
 

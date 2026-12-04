@@ -1,55 +1,98 @@
+# Define los tres contenedores (servicios) que componen el proyecto
 services:
+
+  # ==================== BASE DE DATOS ====================
   db:
+    # Imagen oficial de PostgreSQL 17 en su versión ligera (alpine)
     image: postgres:17-alpine
     environment:
+      # Zona horaria del contenedor (por defecto Lima si no se define TZ en .env)
       TZ: ${TZ:-America/Lima}
+      # Nombre de la base de datos que se crea al iniciar (por defecto cinerama_db)
       POSTGRES_DB: ${DB_NAME:-cinerama_db}
+      # Usuario administrador de la base de datos (por defecto cinerama)
       POSTGRES_USER: ${DB_USERNAME:-cinerama}
+      # Contraseña obligatoria: si no existe DB_PASSWORD en el .env, Compose se detiene con ese mensaje de error
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
     ports:
+      # Expone la BD solo en tu máquina (127.0.0.1), no en la red; el puerto 5433 de tu PC apunta al 5432 del contenedor
       - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
+      # Volumen con nombre: guarda los datos de PostgreSQL para que no se pierdan al borrar el contenedor
       - cinerama-db:/var/lib/postgresql/data
+      # Los siguientes archivos .sql se copian a la carpeta especial de inicialización de Postgres.
+      # Se ejecutan en orden alfabético SOLO la primera vez que se crea la base de datos vacía.
+      # ":ro" significa solo lectura (el contenedor no puede modificarlos).
+      # 01: crea las tablas (esquema)
       - ./BACKEND/src/main/resources/db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      # 02: carga datos de referencia (catálogos)
       - ./BACKEND/src/main/resources/db/02-reference-data.sql:/docker-entrypoint-initdb.d/02-reference-data.sql:ro
+      # 03: carga los cines
       - ./BACKEND/src/main/resources/db/03-cinema-data.sql:/docker-entrypoint-initdb.d/03-cinema-data.sql:ro
+      # 04: carga las películas
       - ./BACKEND/src/main/resources/db/04-movie-data.sql:/docker-entrypoint-initdb.d/04-movie-data.sql:ro
+      # 05: carga las funciones (horarios de proyección)
       - ./BACKEND/src/main/resources/db/05-screening-data.sql:/docker-entrypoint-initdb.d/05-screening-data.sql:ro
+      # 06: carga usuarios de demostración
       - ./BACKEND/src/main/resources/db/06-demo-users.sql:/docker-entrypoint-initdb.d/06-demo-users.sql:ro
+      # 07: carga reservas de demostración
       - ./BACKEND/src/main/resources/db/07-demo-reservations.sql:/docker-entrypoint-initdb.d/07-demo-reservations.sql:ro
+      # 90: migración de roles de usuario (se ejecuta al final por su número alto)
       - ./BACKEND/src/main/resources/db/90-user-role-migration.sql:/docker-entrypoint-initdb.d/90-user-role-migration.sql:ro
+    # Comprueba periódicamente si la BD está lista para recibir conexiones
     healthcheck:
+      # Usa pg_isready con el usuario y la BD configurados (el $$ evita que Compose interprete la variable)
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      # Ejecuta la comprobación cada 5 segundos
       interval: 5s
+      # Si una comprobación tarda más de 5 segundos, se considera fallida
       timeout: 5s
+      # Tras 10 fallos seguidos, el contenedor se marca como "unhealthy"
       retries: 10
 
+  # ==================== BACKEND (Spring Boot) ====================
   backend:
     build:
+      # Construye la imagen usando el Dockerfile que está en la carpeta BACKEND
       context: ./BACKEND
+    # Carga todas las variables del archivo .env dentro del contenedor
     env_file:
       - .env
     ports:
+      # La API queda accesible en http://localhost:8080 (solo desde tu máquina)
       - "127.0.0.1:8080:8080"
     environment:
+      # Zona horaria del contenedor
       TZ: ${TZ:-America/Lima}
+      # URL de conexión a la BD: usa "db" como host (el nombre del servicio) y el puerto interno 5432
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-cinerama_db}
+      # Usuario con el que Spring Boot se conecta a la BD
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-cinerama}
+      # Contraseña de la BD (obligatoria, igual que en el servicio db)
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
+      # Clave secreta para firmar los tokens JWT de autenticación (obligatoria)
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      # Emisor que se escribe dentro de los tokens JWT
       JWT_ISSUER: ${JWT_ISSUER:-https://cinerama.local}
+      # Tiempo de vida del token de acceso en segundos (por defecto 3600 = 1 hora)
       JWT_ACCESS_TOKEN_EXPIRATION_SECONDS: ${JWT_ACCESS_TOKEN_EXPIRATION_SECONDS:-3600}
+    # Espera a que la BD esté "healthy" (según su healthcheck) antes de iniciar el backend
     depends_on:
       db:
         condition: service_healthy
 
+  # ==================== FRONTEND ====================
   frontend:
     build:
+      # Construye la imagen usando el Dockerfile de la carpeta FRONTEND
       context: ./FRONTEND
     ports:
+      # El puerto 3000 de tu PC apunta al puerto 80 del contenedor (probablemente nginx); abre http://localhost:3000
       - "3000:80"
+    # Inicia el frontend después del backend (solo espera a que arranque, no a que esté listo)
     depends_on:
       - backend
 
+# Declara el volumen con nombre usado por la base de datos para guardar sus datos
 volumes:
   cinerama-db:

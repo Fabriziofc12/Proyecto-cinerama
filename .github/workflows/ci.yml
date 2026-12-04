@@ -1,39 +1,67 @@
 name: Cinerama CI Pipeline
 
-# Define cuándo se ejecutará automáticamente este flujo
 on:
   push:
-    # Se ejecuta en cada rama para detectar fallos antes de integrar cambios.
-    branches: ['**']
+    branches: [ main, master, develop, despliegue, '**' ]
   pull_request:
     branches: [ main, master, develop ]
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest  # Ejecuta el flujo en un servidor virtual limpio con Linux
+    runs-on: ubuntu-latest
 
     steps:
-    # 1. Descarga el código fuente actual del repositorio en el servidor de pruebas
-    - name: Checkout del repositorio
-      uses: actions/checkout@v4
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
 
-    # 2. Configura el entorno de Node.js (cámbialo si tu proyecto usa Java u otro stack)
-    - name: Configurar entorno Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
+      # --- BACKEND (Java & Maven) ---
+      - name: Configurar Java JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
 
-    # 3. Instala todas las dependencias necesarias del proyecto
-    - name: Instalar dependencias del proyecto
-      working-directory: FRONTEND
-      run: npm ci
+      - name: Compilar y probar Backend (Maven)
+        working-directory: BACKEND
+        run: ./mvnw clean test package -DskipTests=false
 
-    # 4. Compila la aplicación para verificar que no existan errores de sintaxis (Build)
-    - name: Compilar proyecto (Build)
-      working-directory: FRONTEND
-      run: npm run build
+      # --- FRONTEND (Node.js & Vite) ---
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: FRONTEND/package-lock.json
 
-    # 5. Ejecuta las pruebas automáticas configuradas en el proyecto (Test)
-    - name: Ejecutar pruebas automatizadas
-      working-directory: FRONTEND
-      run: npm test
+      - name: Instalar dependencias del Frontend
+        working-directory: FRONTEND
+        run: npm ci
+
+      - name: Compilar Frontend (Build)
+        working-directory: FRONTEND
+        run: npm run build
+
+      - name: Ejecutar pruebas del Frontend
+        working-directory: FRONTEND
+        run: npm test
+
+      # --- DOCKER BUILD ---
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen Docker Backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./BACKEND
+          push: false
+          tags: cinerama-backend:test
+
+      - name: Construir imagen Docker Frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./FRONTEND
+          push: false
+          build-args: |
+            VITE_API_URL=http://localhost:8080
+          tags: cinerama-frontend:test

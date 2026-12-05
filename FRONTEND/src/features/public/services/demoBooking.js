@@ -15,7 +15,7 @@ export function validateSeats(show, seats, orders = []) {
   if (!seats.length || seats.length > 8 || new Set(seats).size !== seats.length)
     throw new Error('Selecciona entre 1 y 8 butacas.');
   const occupied = occupiedSeats(show, orders);
-  if (seats.some((seat) => !/^[A-H](10|[1-9])$/.test(seat) || occupied.has(seat)))
+  if (seats.some((seat) => occupied.has(seat)))
     throw new Error('Una de tus butacas ya no está disponible. Vuelve y elige otra.');
 }
 

@@ -3,6 +3,23 @@
 [![CI: build y pruebas](https://github.com/Fabriziofc12/Proyecto-cinerama/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Fabriziofc12/Proyecto-cinerama/actions/workflows/ci.yml)
 [![Calidad del frontend](https://github.com/Fabriziofc12/Proyecto-cinerama/actions/workflows/frontend-quality.yml/badge.svg?branch=develop)](https://github.com/Fabriziofc12/Proyecto-cinerama/actions/workflows/frontend-quality.yml)
 
+## 🌐 Enlaces públicos
+
+| Servicio | URL |
+|---|---|
+| **Frontend** | https://fabriziofc12.github.io/Proyecto-cinerama/ |
+| **Backend** | *(pendiente — se actualizará con la URL de Render)* |
+
+## 👥 Integrantes
+
+| Nombre |
+|---|
+| Salin Fabrizio Flores Condori |
+| Daniela Astohuamane Psinod |
+| *(agregar integrantes restantes)* |
+
+---
+
 - `BACKEND/`: aplicación Spring Boot.
 - `FRONTEND/`: aplicación React. Consulta [las instrucciones del frontend](FRONTEND/README.md) para ejecutarla.
 
@@ -42,6 +59,16 @@ Escribe las credenciales manualmente en la pantalla de acceso; no se autocomplet
 | Cliente | `cliente.demo@example.test` |
 
 No subas el archivo `.env`. En una base ya existente, los scripts de inicialización no se vuelven a ejecutar automáticamente; respalda los datos y revisa la migración necesaria antes de aplicar cambios. `90-user-role-migration.sql` es la migración para bases previas que aún no tienen la columna `rol`; las semillas no se deben volver a ejecutar a ciegas. No elimines el volumen de Docker si contiene datos que quieras conservar.
+
+## Avance v0.4.0
+
+- Se corrige que usuarios no autenticados podían reservar películas y asientos: `POST /api/reservas` ahora requiere autenticación y el frontend redirige al login antes de mostrar el mapa de asientos.
+- Se agrega `CorsConfig.java` configurable por variable de entorno `CORS_ALLOWED_ORIGINS` para permitir peticiones desde el frontend desplegado.
+- El puerto del backend ahora lee la variable `PORT` inyectada por la plataforma de despliegue (Render).
+- Se expone el endpoint `/actuator/health` para los health checks de Render.
+- Se prepara el `compose.yml` comentado instrucción por instrucción.
+- Se actualiza el CI para incluir build y pruebas del backend junto al frontend.
+- Se despliega el backend en Render y la base de datos en Neon, conectados al frontend en GitHub Pages.
 
 ## Avance v0.3.0
 

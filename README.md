@@ -7,16 +7,18 @@
 
 | Servicio | URL |
 |---|---|
-| **Frontend** | https://fabriziofc12.github.io/Proyecto-cinerama/ |
-| **Backend** | *(pendiente — se actualizará con la URL de Render)* |
+| **Frontend** | https://fabriziofc12.github.io/WebHome |
+| **Backend** | https://cinerama-backend-00fo.onrender.com |
 
 ## 👥 Integrantes
 
 | Nombre |
 |---|
 | Salin Fabrizio Flores Condori |
-| Daniela Astohuamane Psinod |
-| *(agregar integrantes restantes)* |
+| Anthony Carlos De La Cruz |
+| Daniela Astohuaman Espino |
+| Marcelo Alessandro Herrera Farfan |
+| Matheus Manolo Chavez Fernandez |
 
 ---
 

@@ -2,7 +2,11 @@ name: Deploy Frontend to GitHub Pages
 
 on:
   push:
-    branches: [ "MATHEUS" ] # 👈 Cambia esto a la rama exacta que usas (ej. "develop", "main", "MATHEUS")
+    branches: [ "develop" ]
+  workflow_run:
+    workflows: ["Cinerama CI Pipeline"]
+    types: [completed]
+    branches: [ "develop" ]
 
 permissions:
   contents: read
@@ -15,6 +19,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Solo despliega si el CI terminó en verde (o si es un push directo a develop)
+    if: ${{ github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,8 +36,10 @@ jobs:
 
       - name: Install & Build Frontend
         working-directory: ./FRONTEND
+        env:
+          VITE_API_URL: https://cinerama-backend-00fo.onrender.com
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Setup Pages

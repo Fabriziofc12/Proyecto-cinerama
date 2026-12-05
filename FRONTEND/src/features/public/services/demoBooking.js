@@ -14,8 +14,12 @@ export function validateSeats(show, seats, orders = []) {
   if (hasStarted(show)) throw new Error('Esta función ya comenzó. Elige otro horario.');
   if (!seats.length || seats.length > 8 || new Set(seats).size !== seats.length)
     throw new Error('Selecciona entre 1 y 8 butacas.');
+  const rows = show.rows || 8;
+  const cols = show.columns || 10;
+  const maxRow = String.fromCharCode('A'.charCodeAt(0) + rows - 1);
+  const validPattern = new RegExp(`^[A-${maxRow}](${cols}|[1-${cols - 1}])$`);
   const occupied = occupiedSeats(show, orders);
-  if (seats.some((seat) => occupied.has(seat)))
+  if (seats.some((seat) => !validPattern.test(seat) || occupied.has(seat)))
     throw new Error('Una de tus butacas ya no está disponible. Vuelve y elige otra.');
 }
 
